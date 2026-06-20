@@ -43,7 +43,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -88,7 +87,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.lerp
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.PI
 import kotlin.math.absoluteValue
@@ -215,18 +213,10 @@ fun rememberSwipeToExploreConnection(
                 return Offset.Zero
             }
 
-            override suspend fun onPreFling(available: Velocity): Velocity {
-                if (progress.value > 0f && progress.value < 1f) {
-                    val targetValue = if (progress.value > 0.5f) 1f else 0f
-                    coroutineScope.launch {
-                        progress.animateTo(
-                            targetValue = targetValue,
-                            animationSpec = tween(durationMillis = 350)
-                        )
-                    }
-                    return available
-                }
-                return Velocity.Zero
+            override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
+                val targetValue = if (progress.value > 0.5f) 1f else 0f
+                progress.animateTo(targetValue, tween(350))
+                return super.onPostFling(consumed, available)
             }
         }
     }
@@ -425,13 +415,11 @@ val mockPlanets: List<Planet> = listOf(
 )
 // endregion
 
-@Stable
 private fun scaleWidth(designValuePx: Float, screenWidth: Dp): Dp {
     val designBaseWidth = 360f
     return screenWidth * (designValuePx / designBaseWidth)
 }
 
-@Stable
 private fun scaleHeight(designValuePx: Float, screenHeight: Dp): Dp {
     val designBaseHeight = 800f
     return screenHeight * (designValuePx / designBaseHeight)
@@ -547,7 +535,7 @@ private fun StarryUniverseBackground(currentProgress: () -> Float, modifier: Mod
         Image(
             painter = painterResource(id = R.drawable.img_stars),
             contentDescription = "Stars",
-            contentScale = ContentScale.FillBounds,
+            contentScale = ContentScale.Crop,
             modifier = Modifier.fillMaxSize()
         )
     }
@@ -854,7 +842,6 @@ fun CardSlider(
 
                 PlanetCard(
                     planet = planet,
-                    index = index,
                     backgroundAlphaProvider = bgAlphaProvider,
                     planetAlphaProvider = planetAlphaProvider,
                     modifier = Modifier.padding(start = 20.dp, end = 12.dp)
@@ -920,16 +907,10 @@ fun CardSlider(
 @Composable
 fun PlanetCard(
     planet: Planet,
-    index: Int,
     backgroundAlphaProvider: () -> Float,
     planetAlphaProvider: () -> Float,
     modifier: Modifier = Modifier
 ) {
-    LaunchedEffect(Unit) {
-        val staggerDelay = minOf(index * 80, 400)
-        delay(staggerDelay.toLong())
-    }
-
     val planetSize = 120.dp
 
     Box(
